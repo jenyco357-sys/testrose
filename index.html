@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Upload & Preview</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .description {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .upload-container {
+            border: 2px dashed #c3cfe2;
+            border-radius: 8px;
+            padding: 40px 20px;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .upload-container:hover {
+            border-color: #6c7ae0;
+            background-color: #f8f9ff;
+        }
+
+        .upload-container.dragover {
+            border-color: #6c7ae0;
+            background-color: #eef1ff;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            color: #6c7ae0;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .browse-btn {
+            background-color: #6c7ae0;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .browse-btn:hover {
+            background-color: #5a67c9;
+            transform: translateY(-2px);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .preview-container {
+            display: none;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .preview-title {
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .change-btn, .remove-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .change-btn {
+            background-color: #6c7ae0;
+            color: white;
+        }
+
+        .change-btn:hover {
+            background-color: #5a67c9;
+        }
+
+        .remove-btn {
+            background-color: #ff6b6b;
+            color: white;
+        }
+
+        .remove-btn:hover {
+            background-color: #ff5252;
+        }
+
+        .file-info {
+            margin-top: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .change-btn, .remove-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+   
+        <h1>Image Upload & Preview</h1>
+        <p class="description">Upload an image to preview it. You can change or remove the image after uploading.</p>
+        
+        <div class="upload-container" id="upload-area">
+            <div class="upload-icon">📁</div>
+            <p class="upload-text">Drag & drop your image here</p>
+            <p class="upload-text">or</p>
+            <button class="browse-btn">Browse Files</button>
+            <input type="file" id="file-input" accept="image/*">
+        </div>
+        
+        <div class="preview-container" id="preview-area">
+            <h3 class="preview-title">Image Preview</h3>
+            <img class="image-preview" id="preview-image" src="" alt="Preview">
+            <div class="file-info" id="file-info"></div>
+            <div class="action-buttons">
+                <button class="change-btn" id="change-btn">Change Image</button>
+                <button class="remove-btn" id="remove-btn">Remove Image</button>
+            </div>
+        </div>
+   
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('file-input');
+            const uploadArea = document.getElementById('upload-area');
+            const previewArea = document.getElementById('preview-area');
+            const previewImage = document.getElementById('preview-image');
+            const fileInfo = document.getElementById('file-info');
+            const changeBtn = document.getElementById('change-btn');
+            const removeBtn = document.getElementById('remove-btn');
+            const browseBtn = document.querySelector('.browse-btn');
+
+            // Click on upload area to trigger file input
+            uploadArea.addEventListener('click', function() {
+                fileInput.click();
+            });
+
+            // Browse button click
+            browseBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                fileInput.click();
+            });
+
+            // File input change event
+            fileInput.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    handleFile(this.files[0]);
+                }
+            });
+
+            // Drag and drop functionality
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', function() {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            // Change button click
+            changeBtn.addEventListener('click', function() {
+                fileInput.click();
+            });
+
+            // Remove button click
+            removeBtn.addEventListener('click', function() {
+                resetUploader();
+            });
+
+            // Handle the selected file
+            function handleFile(file) {
+                if (!file.type.match('image.*')) {
+                    alert('Please select an image file (JPEG, PNG, GIF, etc.)');
+                    return;
+                }
+
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    uploadArea.style.display = 'none';
+                    previewArea.style.display = 'block';
+                    
+                    // Display file information
+                    const fileSize = (file.size / 1024).toFixed(2);
+                    fileInfo.textContent = `File: ${file.name} | Size: ${fileSize} KB | Type: ${file.type}`;
+                };
+                
+                reader.readAsDataURL(file);
+            }
+
+            // Reset the uploader to initial state
+            function resetUploader() {
+                fileInput.value = '';
+                previewImage.src = '';
+                uploadArea.style.display = 'block';
+                previewArea.style.display = 'none';
+                fileInfo.textContent = '';
+            }
+        });
+    </script>
+</body>
+</html>
